@@ -293,6 +293,23 @@ const VolunteerCard = ({ volunteer }) => {
                 </div>
             )}
 
+            {/* Education Level & Subject Expertise */}
+            <div className="mb-4">
+                <p className="text-xs font-semibold text-gray-600 mb-2">QUALIFICATION</p>
+                <div className="flex flex-wrap gap-2 items-center">
+                    {volunteer.educationLevel && (
+                        <span className="px-3 py-1 bg-purple-50 text-purple-700 rounded-lg text-xs border border-purple-200 font-medium">
+                            📚 {volunteer.educationLevel}
+                        </span>
+                    )}
+                    {volunteer.subjectExpertise && volunteer.subjectExpertise.length > 0 && (
+                        <span className="px-3 py-1 bg-orange-50 text-orange-700 rounded-lg text-xs border border-orange-200 font-medium">
+                            ⚠️ Expert in: {volunteer.subjectExpertise.join(', ')}
+                        </span>
+                    )}
+                </div>
+            </div>
+
             {/* Languages */}
             {languages.length > 0 && (
                 <div className="mb-4">
@@ -313,13 +330,35 @@ const VolunteerCard = ({ volunteer }) => {
                 <p className="text-sm text-[#111F35]">{availability}</p>
             </div>
 
-            {/* Contact Information */}
+            {/* Contact Information & Eligibility */}
             <div>
+                {/* Eligibility Status */}
+                {volunteer.eligibilityStatus && (
+                    <div className={`mb-3 p-3 rounded-lg text-sm font-medium ${
+                        volunteer.canSendRequest
+                            ? 'bg-green-50 text-green-700 border border-green-200'
+                            : 'bg-red-50 text-red-700 border border-red-200'
+                    }`}>
+                        {volunteer.canSendRequest ? (
+                            <>✅ <span className="font-semibold">Eligible</span> - You can send requests to this volunteer</>
+                        ) : (
+                            <>❌ <span className="font-semibold">Not Eligible</span> - {volunteer.eligibilityMessage || 'This volunteer cannot assist you'}</>
+                        )}
+                    </div>
+                )}
+
                 <button
                     onClick={() => setShowContact(!showContact)}
-                    className="w-full bg-[#F63049] text-white py-2.5 rounded-lg hover:bg-[#e12a40] transition font-medium mb-3"
+                    disabled={!volunteer.canSendRequest}
+                    className={`w-full py-2.5 rounded-lg transition font-medium mb-3 ${
+                        volunteer.canSendRequest
+                            ? 'bg-[#F63049] text-white hover:bg-[#e12a40]'
+                            : 'bg-gray-300 text-gray-600 cursor-not-allowed'
+                    }`}
                 >
-                    {showContact ? "Hide Contact Info" : "Show Contact Info"}
+                    {volunteer.canSendRequest
+                        ? showContact ? "Hide Contact Info" : "Show Contact Info"
+                        : "Not Eligible"}
                 </button>
 
                 {showContact && (volunteer.phone || email) && (

@@ -26,10 +26,8 @@ const ActiveRequests = () => {
             setError(null);
             const data = await requestService.getRequests();
 
-            // Filter out completed requests but keep declined_by_volunteer for display
-            const activeRequests = data.filter(
-                req => req.status !== 'completed' && req.status !== 'cancelled_by_student' && req.status !== 'volunteer_no_show'
-            );
+            // Handle categorized response: active, expired, completed, cancelled
+            const activeRequests = data.active || [];
 
             // Map backend data to component format
             const mappedRequests = activeRequests.map(req => ({
@@ -69,8 +67,9 @@ const ActiveRequests = () => {
         const statusMap = {
             'pending': 'Matching in Progress',
             'accepted': 'Matched',
-            'in-progress': 'Matched',
-            'declined_by_volunteer': 'Volunteer Cancelled'
+            'in-progress': 'In Progress',
+            'declined_by_volunteer': 'Volunteer Cancelled',
+            'expired': 'Expired'
         };
         return statusMap[backendStatus] || 'Pending';
     };
@@ -305,6 +304,8 @@ const RequestCard = ({ request, onDelete, deleteConfirm, onConfirmDelete, onCanc
         "Pending": "bg-yellow-100 text-yellow-700",
         "Matched": "bg-green-100 text-green-700",
         "Volunteer Cancelled": "bg-red-100 text-red-700",
+        "Expired": "bg-gray-100 text-gray-700",
+        "In Progress": "bg-blue-100 text-blue-700"
     };
 
     // force update every hour so countdown remains accurate

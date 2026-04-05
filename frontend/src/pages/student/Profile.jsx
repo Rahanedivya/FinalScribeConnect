@@ -38,6 +38,7 @@ const Profile = () => {
                     certificateNumber: profileData?.certificateNumber || '',
                     specificNeeds: profileData?.specificNeeds || '',
                     currentYear: profileData?.currentYear || '',
+                    educationLevel: profileData?.educationLevel || '',
                     examFrequency: profileData?.examFrequency || '',
                     preferredSubjects: profileData?.preferredSubjects || [],
                     academicNotes: profileData?.academicNotes || '',
@@ -94,6 +95,7 @@ const Profile = () => {
                 certificateNumber: updatedProfile?.certificateNumber || '',
                 specificNeeds: updatedProfile?.specificNeeds || '',
                 currentYear: updatedProfile?.currentYear || '',
+                educationLevel: updatedProfile?.educationLevel || '',
                 examFrequency: updatedProfile?.examFrequency || '',
                 preferredSubjects: updatedProfile?.preferredSubjects || [],
                 academicNotes: updatedProfile?.academicNotes || '',
@@ -324,6 +326,13 @@ const Profile = () => {
                             <h3 className="font-semibold text-[#111F35] mb-4 pb-2 border-b">Academic Requirements</h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <Input label="Current Year / Semester" value={formData?.currentYear || ""} onChange={(v) => handleInputChange('currentYear', v)} />
+                                <Select
+                                    label="Education Level"
+                                    value={formData?.educationLevel || ""}
+                                    options={["10th", "12th", "Diploma", "BBA", "BSc", "BA", "BTech", "BE", "MBA", "MTech", "MSc", "MA", "PhD"]}
+                                    onChange={(v) => handleInputChange('educationLevel', v)}
+                                />
+                                <Input label="Stream / Subject of Study" value={formData?.stream || ""} onChange={(v) => handleInputChange('stream', v)} placeholder="e.g. Science, Commerce, Computer Engineering" />
                                 <Select
                                     label="Exam Type Frequency"
                                     value={formData?.examFrequency || ""}

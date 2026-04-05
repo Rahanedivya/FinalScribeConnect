@@ -22,7 +22,10 @@ const VolunteerProfile = () => {
         phone: '',
         dateOfBirth: '',
         volunteerType: 'free',
-        hourlyRate: 0
+        hourlyRate: 0,
+        educationLevel: '',
+        subjectExpertise: [],
+        availabilityStatus: 'available'
     });
 
     // Availability state
@@ -50,7 +53,8 @@ const VolunteerProfile = () => {
     const [stats, setStats] = useState({
         averageRating: 0,
         totalReviews: 0,
-        completedAssignments: 0
+        completedAssignments: 0,
+        ignoredRequestsCount: 0
     });
 
     const [photoFile, setPhotoFile] = useState(null);
@@ -78,7 +82,10 @@ const VolunteerProfile = () => {
                         phone: data.phone || '',
                         dateOfBirth: data.dateOfBirth ? data.dateOfBirth.split('T')[0] : '',
                         volunteerType: data.volunteerType || 'free',
-                        hourlyRate: data.hourlyRate || 0
+                        hourlyRate: data.hourlyRate || 0,
+                        educationLevel: data.educationLevel || '',
+                        subjectExpertise: data.subjectExpertise || [],
+                        availabilityStatus: data.availabilityStatus || 'available'
                     });
 
                     setLocation({
@@ -312,7 +319,7 @@ const VolunteerProfile = () => {
                                         <FaStar className="text-[#F63049]" />
                                         Rating & Performance
                                     </h2>
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                         <div className="bg-gradient-to-br from-yellow-50 to-orange-50 border border-yellow-200 rounded-xl p-4">
                                             <p className="text-sm text-gray-600 mb-1">Average Rating</p>
                                             <div className="flex items-center gap-2">
@@ -335,6 +342,10 @@ const VolunteerProfile = () => {
                                         <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-4">
                                             <p className="text-sm text-gray-600 mb-1">Completed Assignments</p>
                                             <p className="text-3xl font-bold text-green-600">{stats.completedAssignments}</p>
+                                        </div>
+                                        <div className="bg-gradient-to-br from-red-50 to-pink-50 border border-red-200 rounded-xl p-4">
+                                            <p className="text-sm text-gray-600 mb-1">Ignored Requests</p>
+                                            <p className="text-3xl font-bold text-red-600">{stats.ignoredRequestsCount}</p>
                                         </div>
                                     </div>
                                 </section>
@@ -370,6 +381,41 @@ const VolunteerProfile = () => {
                                             value={personalInfo.dateOfBirth}
                                             onChange={(e) => setPersonalInfo({ ...personalInfo, dateOfBirth: e.target.value })}
                                         />
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-2">Education Level</label>
+                                            <select
+                                                value={personalInfo.educationLevel}
+                                                onChange={(e) => setPersonalInfo({ ...personalInfo, educationLevel: e.target.value })}
+                                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#F63049] focus:border-transparent"
+                                            >
+                                                <option value="">Select education level...</option>
+                                                <option value="10th">10th</option>
+                                                <option value="12th">12th</option>
+                                                <option value="Diploma">Diploma</option>
+                                                <option value="BBA">BBA</option>
+                                                <option value="BSc">BSc</option>
+                                                <option value="BA">BA</option>
+                                                <option value="BTech">BTech</option>
+                                                <option value="BE">BE</option>
+                                                <option value="MBA">MBA</option>
+                                                <option value="MTech">MTech</option>
+                                                <option value="MSc">MSc</option>
+                                                <option value="MA">MA</option>
+                                                <option value="PhD">PhD</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-2">Availability Status</label>
+                                            <select
+                                                value={personalInfo.availabilityStatus}
+                                                onChange={(e) => setPersonalInfo({ ...personalInfo, availabilityStatus: e.target.value })}
+                                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#F63049] focus:border-transparent"
+                                            >
+                                                <option value="available">Available</option>
+                                                <option value="busy">Busy</option>
+                                                <option value="unavailable">Unavailable</option>
+                                            </select>
+                                        </div>
                                     </div>
                                 </section>
 
@@ -490,6 +536,57 @@ const VolunteerProfile = () => {
                                             <option value="English">English</option>
                                             <option value="History">History</option>
                                             <option value="Computer Science">Computer Science</option>
+                                        </select>
+                                    </div>
+
+                                    {/* Subject Expertise */}
+                                    <div className="mb-4">
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            Subject Expertise (for Scribe Eligibility)
+                                            <span className="text-xs text-gray-500 ml-2">
+                                                Subjects you are an expert in - you won't receive scribe requests for these
+                                            </span>
+                                        </label>
+                                        <div className="flex flex-wrap gap-2 mb-2">
+                                            {personalInfo.subjectExpertise.map(subject => (
+                                                <span key={subject} className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm flex items-center gap-2">
+                                                    {subject}
+                                                    <button
+                                                        onClick={() => setPersonalInfo({
+                                                            ...personalInfo,
+                                                            subjectExpertise: personalInfo.subjectExpertise.filter(s => s !== subject)
+                                                        })}
+                                                        className="hover:text-red-900"
+                                                    >
+                                                        ×
+                                                    </button>
+                                                </span>
+                                            ))}
+                                        </div>
+                                        <select
+                                            onChange={(e) => {
+                                                const value = e.target.value;
+                                                if (value && !personalInfo.subjectExpertise.includes(value)) {
+                                                    setPersonalInfo({
+                                                        ...personalInfo,
+                                                        subjectExpertise: [...personalInfo.subjectExpertise, value]
+                                                    });
+                                                }
+                                                e.target.value = '';
+                                            }}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#F63049] focus:border-transparent"
+                                        >
+                                            <option value="">Add subject expertise...</option>
+                                            <option value="Mathematics">Mathematics</option>
+                                            <option value="Physics">Physics</option>
+                                            <option value="Chemistry">Chemistry</option>
+                                            <option value="Biology">Biology</option>
+                                            <option value="English">English</option>
+                                            <option value="History">History</option>
+                                            <option value="Computer Science">Computer Science</option>
+                                            <option value="Programming">Programming</option>
+                                            <option value="Accounts">Accounts</option>
+                                            <option value="Economics">Economics</option>
                                         </select>
                                     </div>
 

@@ -1,11 +1,27 @@
-import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
-import { useState } from "react";
-
+import { FaArrowLeft, FaArrowRight, FaInfoCircle } from "react-icons/fa";
+import { useState, useEffect } from "react";
+import studentService from "../../../services/studentService";
 
 const durations = ["1 hour", "2 hours", "3 hours", "4 hours"];
 
 const ExamDetails = ({ setStep, formData, updateFormData }) => {
     const [selectedDuration, setSelectedDuration] = useState(formData.duration || null);
+    const [studentProfile, setStudentProfile] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchProfile = async () => {
+            try {
+                const profile = await studentService.getProfile();
+                setStudentProfile(profile);
+            } catch (err) {
+                console.error("Error fetching student profile:", err);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchProfile();
+    }, []);
 
     const handleNext = () => {
         // Validate before moving to next step
@@ -20,6 +36,23 @@ const ExamDetails = ({ setStep, formData, updateFormData }) => {
         <div className="max-w-4xl mx-auto mt-10 bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
             <div className="border-t-4 border-[#F63049] p-8">
                 <h3 className="font-semibold text-[#111F35] mb-6">Exam Details</h3>
+
+                {/* Student Profile Info */}
+                {!loading && studentProfile && (
+                    <div className="mb-8 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+                        <div className="flex items-start gap-3">
+                            <FaInfoCircle className="text-blue-600 mt-1" />
+                            <div>
+                                <h4 className="font-semibold text-blue-900 mb-2">Your Academic Profile</h4>
+                                <div className="text-sm text-blue-800 space-y-1">
+                                    <p><strong>Education Level:</strong> {studentProfile.educationLevel || 'Not specified'}</p>
+                                    {studentProfile.stream && <p><strong>Stream:</strong> {studentProfile.stream}</p>}
+                                    <p className="text-xs text-blue-700 mt-2">💡 Volunteers will be matched based on education level and subject expertise</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Subject */}

@@ -7,11 +7,13 @@ import API_BASE_URL from "../../config/api";
 
 
 const IncomingRequests = () => {
-    const [requests, setRequests] = useState([]);
+    const [activeRequests, setActiveRequests] = useState([]);
+    const [pastRequests, setPastRequests] = useState([]);
     const [urgentRequests, setUrgentRequests] = useState([]);
     const [loading, setLoading] = useState(true);
     const [urgentLoading, setUrgentLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [activeTab, setActiveTab] = useState('active'); // 'active' or 'past'
 
     useEffect(() => {
         fetchIncomingRequests();
@@ -30,7 +32,8 @@ const IncomingRequests = () => {
             setLoading(true);
             setError(null);
             const data = await volunteerService.getIncomingRequests();
-            setRequests(data);
+            setActiveRequests(data.activeRequests || []);
+            setPastRequests(data.pastRequests || []);
         } catch (err) {
             console.error("Error fetching incoming requests:", err);
             setError(err.message || "Failed to load requests");
@@ -55,19 +58,27 @@ const IncomingRequests = () => {
     const handleAccept = async (requestId) => {
         try {
             await volunteerService.acceptRequest(requestId);
-            // Remove from both lists after accepting
-            setRequests(requests.filter(r => r._id !== requestId));
-            setUrgentRequests(urgentRequests.filter(r => r._id !== requestId));
+            // Refresh the lists to show updated status
+            fetchIncomingRequests();
+            fetchUrgentRequests();
         } catch (err) {
             console.error("Error accepting request:", err);
-            alert("Failed to accept request. Please try again.");
+            if (err.message.includes('already been accepted')) {
+                alert("This request has already been accepted by another volunteer.");
+                // Refresh to show updated status
+                fetchIncomingRequests();
+                fetchUrgentRequests();
+            } else {
+                alert("Failed to accept request. Please try again.");
+            }
         }
     };
 
     const handleDecline = (requestId) => {
         // For now, just remove from list
         // TODO: Add backend endpoint for declining requests
-        setRequests(requests.filter(r => r._id !== requestId));
+        setActiveRequests(activeRequests.filter(r => r._id !== requestId));
+        setPastRequests(pastRequests.filter(r => r._id !== requestId));
         setUrgentRequests(urgentRequests.filter(r => r._id !== requestId));
     };
 
@@ -123,27 +134,85 @@ const IncomingRequests = () => {
                         </div>
                     )}
 
-                    {/* Regular Requests Section */}
+                    {/* Request Tabs */}
                     {!loading && (
                         <div>
-                            {requests.length === 0 && urgentRequests.length === 0 ? (
-                                <div className="bg-white rounded-2xl p-12 text-center">
-                                    <FaBook className="text-5xl text-gray-400 mx-auto mb-4" />
-                                    <h3 className="text-lg font-semibold text-gray-600 mb-2">No Pending Requests</h3>
-                                    <p className="text-gray-500">You're all caught up!</p>
-                                </div>
-                            ) : (
+                            {/* Tab Navigation */}
+                            <div className="flex border-b border-gray-200 mb-6">
+                                <button
+                                    onClick={() => setActiveTab('active')}
+                                    className={`px-6 py-3 font-medium text-sm border-b-2 transition ${
+                                        activeTab === 'active'
+                                            ? 'border-[#F63049] text-[#F63049]'
+                                            : 'border-transparent text-gray-500 hover:text-gray-700'
+                                    }`}
+                                >
+                                    Active Requests ({activeRequests.length})
+                                </button>
+                                <button
+                                    onClick={() => setActiveTab('past')}
+                                    className={`px-6 py-3 font-medium text-sm border-b-2 transition ${
+                                        activeTab === 'past'
+                                            ? 'border-[#F63049] text-[#F63049]'
+                                            : 'border-transparent text-gray-500 hover:text-gray-700'
+                                    }`}
+                                >
+                                    Past Requests ({pastRequests.length})
+                                </button>
+                            </div>
+
+                            {/* Active Requests Tab */}
+                            {activeTab === 'active' && (
                                 <div>
-                                    {requests.length > 0 && (
+                                    {activeRequests.length === 0 && urgentRequests.length === 0 ? (
+                                        <div className="bg-white rounded-2xl p-12 text-center">
+                                            <FaBook className="text-5xl text-gray-400 mx-auto mb-4" />
+                                            <h3 className="text-lg font-semibold text-gray-600 mb-2">No Active Requests</h3>
+                                            <p className="text-gray-500">You're all caught up!</p>
+                                        </div>
+                                    ) : (
                                         <div>
-                                            <h2 className="text-lg font-bold text-[#111F35] mb-4">Regular Requests</h2>
+                                            {activeRequests.length > 0 && (
+                                                <div>
+                                                    <h2 className="text-lg font-bold text-[#111F35] mb-4">Active Requests</h2>
+                                                    <div className="space-y-4">
+                                                        {activeRequests.map(request => (
+                                                            <RequestCard
+                                                                key={request._id}
+                                                                request={request}
+                                                                onAccept={() => handleAccept(request._id)}
+                                                                onDecline={() => handleDecline(request._id)}
+                                                                isPast={false}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Past Requests Tab */}
+                            {activeTab === 'past' && (
+                                <div>
+                                    {pastRequests.length === 0 ? (
+                                        <div className="bg-white rounded-2xl p-12 text-center">
+                                            <FaCalendarAlt className="text-5xl text-gray-400 mx-auto mb-4" />
+                                            <h3 className="text-lg font-semibold text-gray-600 mb-2">No Past Requests</h3>
+                                            <p className="text-gray-500">Past requests will appear here</p>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            <h2 className="text-lg font-bold text-[#111F35] mb-4">Past Requests</h2>
                                             <div className="space-y-4">
-                                                {requests.map(request => (
+                                                {pastRequests.map(request => (
                                                     <RequestCard
                                                         key={request._id}
                                                         request={request}
                                                         onAccept={() => handleAccept(request._id)}
                                                         onDecline={() => handleDecline(request._id)}
+                                                        isPast={true}
                                                     />
                                                 ))}
                                             </div>
@@ -159,7 +228,7 @@ const IncomingRequests = () => {
     );
 };
 
-const RequestCard = ({ request, onAccept, onDecline, isUrgent = false }) => {
+const RequestCard = ({ request, onAccept, onDecline, isUrgent = false, isPast = false }) => {
     // Format the exam date
     const formatDate = (dateString) => {
         const date = new Date(dateString);
@@ -194,7 +263,9 @@ const RequestCard = ({ request, onAccept, onDecline, isUrgent = false }) => {
 
     const remainingTextClass = daysRemaining <= 3 ? 'text-red-600 font-semibold' : 'text-gray-700';
 
-    // used later in render
+    // Check if request is already accepted by another volunteer
+    const isAcceptedByOther = request.status === 'accepted' && request.volunteerId;
+    const acceptedByName = request.volunteerId?.fullName || 'another volunteer';
 
     const handleConfirmAccept = () => {
         if (termsAgreed) {
@@ -240,7 +311,32 @@ const RequestCard = ({ request, onAccept, onDecline, isUrgent = false }) => {
                     </div>
                 </div>
                 <div className="flex gap-2">
-                    {isUrgent && (
+                    {isPast && (
+                        <span className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-bold">
+                            Expired
+                        </span>
+                    )}
+                    {isAcceptedByOther && (
+                        <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold">
+                            ✓ Accepted by {acceptedByName}{request.visibilityMode === 'OPEN' ? ' (Open to Others)' : ''}
+                        </span>
+                    )}
+                    {!isPast && !isAcceptedByOther && request.status === 'accepted' && (
+                        <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold">
+                            ✓ Accepted{request.visibilityMode === 'OPEN' ? ' (Open to Others)' : ''}
+                        </span>
+                    )}
+                    {!isPast && request.status === 'rejected' && (
+                        <span className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold">
+                            ✗ Rejected
+                        </span>
+                    )}
+                    {!isPast && request.status === 'pending' && (
+                        <span className="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-bold">
+                            ⏳ Pending
+                        </span>
+                    )}
+                    {urgentFlag && !isAcceptedByOther && !isPast && (
                         <span className="px-3 py-1 bg-red-500 text-white rounded-full text-xs font-bold animate-pulse flex items-center gap-1 whitespace-nowrap">
                             ⚡ URGENT
                         </span>
@@ -266,7 +362,7 @@ const RequestCard = ({ request, onAccept, onDecline, isUrgent = false }) => {
             {request.examDate && (
                 <div className="mb-4 p-3 bg-gray-50 rounded-lg">
                     <p className={`text-sm ${remainingTextClass}`}>Days Remaining: {daysRemaining >= 0 ? `${daysRemaining} ${daysRemaining === 1 ? 'Day' : 'Days'}` : 'Past Exam Date'}</p>
-                    <p className={`text-sm mt-1 ${remainingTextClass}`}>Please Accept or Reject before the deadline.</p>
+                    {!isPast && <p className={`text-sm mt-1 ${remainingTextClass}`}>Please Accept or Reject before the deadline.</p>}
                 </div>
             )}
 
@@ -278,18 +374,32 @@ const RequestCard = ({ request, onAccept, onDecline, isUrgent = false }) => {
             </div>
 
             <div className="flex gap-3">
-                <button
-                    onClick={handleAcceptClick}
-                    className="flex-1 bg-green-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-600 transition flex items-center justify-center gap-2"
-                >
-                    <FaCheck /> Accept
-                </button>
-                <button
-                    onClick={onDecline}
-                    className="flex-1 bg-red-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-600 transition flex items-center justify-center gap-2"
-                >
-                    <FaTimes /> Decline
-                </button>
+                {isPast ? (
+                    <div className="flex-1 bg-gray-100 text-gray-600 px-4 py-2 rounded-lg font-medium flex items-center justify-center gap-2">
+                        <FaCalendarAlt className="text-gray-500" />
+                        Expired Request
+                    </div>
+                ) : isAcceptedByOther ? (
+                    <div className="flex-1 bg-gray-100 text-gray-600 px-4 py-2 rounded-lg font-medium flex items-center justify-center gap-2">
+                        <FaCheck className="text-green-600" />
+                        Already Accepted by {acceptedByName}
+                    </div>
+                ) : (
+                    <>
+                        <button
+                            onClick={handleAcceptClick}
+                            className="flex-1 bg-green-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-600 transition flex items-center justify-center gap-2"
+                        >
+                            <FaCheck /> Accept
+                        </button>
+                        <button
+                            onClick={onDecline}
+                            className="flex-1 bg-red-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-600 transition flex items-center justify-center gap-2"
+                        >
+                            <FaTimes /> Decline
+                        </button>
+                    </>
+                )}
             </div>
 
             {/* Volunteer Terms Modal */}

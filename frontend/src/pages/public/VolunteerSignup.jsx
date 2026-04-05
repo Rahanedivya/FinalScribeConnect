@@ -23,6 +23,9 @@ const VolunteerSignup = () => {
         state: "",
         remoteAvailable: false,
 
+        // Education
+        educationLevel: "",
+
         // Skills
         subjects: [],
         languages: [],
@@ -101,6 +104,11 @@ const VolunteerSignup = () => {
         // Validation
         if (formData.password !== formData.confirmPassword) {
             setError("Passwords do not match");
+            return;
+        }
+
+        if (!formData.educationLevel) {
+            setError("Please select your education level");
             return;
         }
 
@@ -275,6 +283,32 @@ const VolunteerSignup = () => {
                                         onChange={handleChange}
                                         required
                                     />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Education Level <span className="text-red-500">*</span>
+                                    </label>
+                                    <select
+                                        name="educationLevel"
+                                        value={formData.educationLevel}
+                                        onChange={handleChange}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#F63049] focus:border-transparent"
+                                        required
+                                    >
+                                        <option value="">Select Education Level</option>
+                                        <option value="10th">10th Grade</option>
+                                        <option value="12th">12th Grade</option>
+                                        <option value="1st Year">1st Year (Undergraduate)</option>
+                                        <option value="2nd Year">2nd Year (Undergraduate)</option>
+                                        <option value="3rd Year">3rd Year (Undergraduate)</option>
+                                        <option value="4th Year">4th Year (Undergraduate)</option>
+                                        <option value="5th Year">5th Year (Undergraduate)</option>
+                                        <option value="Bachelor">Bachelor's Degree</option>
+                                        <option value="Master">Master's Degree</option>
+                                        <option value="PhD">PhD</option>
+                                        <option value="Post-Doctoral">Post-Doctoral</option>
+                                    </select>
                                 </div>
 
                                 <div>

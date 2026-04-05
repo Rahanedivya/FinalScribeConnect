@@ -242,6 +242,65 @@ class RequestService {
     }
 
     /**
+     * Set request visibility mode for an active accepted assignment
+     * @param {string} requestId - Request ID
+     * @param {string} visibilityMode - PRIVATE or OPEN
+     * @returns {Promise<Object>} Updated request
+     */
+    async setVisibilityMode(requestId, visibilityMode) {
+        const token = localStorage.getItem('token');
+
+        if (!token) {
+            throw new Error('No authentication token found');
+        }
+
+        const response = await fetch(`${API_BASE_URL}/requests/${requestId}/visibility`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ visibilityMode })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Failed to update visibility mode');
+        }
+
+        return data;
+    }
+
+    /**
+     * Reassign a request by clearing the current volunteer assignment
+     * @param {string} requestId - Request ID
+     * @returns {Promise<Object>} Updated request
+     */
+    async reassignRequest(requestId) {
+        const token = localStorage.getItem('token');
+
+        if (!token) {
+            throw new Error('No authentication token found');
+        }
+
+        const response = await fetch(`${API_BASE_URL}/requests/${requestId}/reassign`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Failed to reassign request');
+        }
+
+        return data;
+    }
+
+    /**
      * Request urgent support for a cancelled/declined request
      * @param {string} requestId - Request ID
      * @returns {Promise<Object>} Updated request marked as urgent

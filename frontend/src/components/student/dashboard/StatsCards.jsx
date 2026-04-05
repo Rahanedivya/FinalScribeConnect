@@ -19,20 +19,28 @@ const StatsCards = () => {
         try {
             setLoading(true);
 
-            // Fetch active requests
-            const activeData = await requestService.getRequests();
-            const activeRequests = activeData.filter(r => r.status === 'pending' || r.status === 'matched');
-            const upcomingExams = activeData.filter(r => r.status === 'matched').length;
+            // Fetch active requests - backend returns categorized object
+            const requestsData = await requestService.getRequests();
+            
+            // Handle both array format (legacy) and categorized format
+            let allActive = [];
+            if (Array.isArray(requestsData)) {
+                allActive = requestsData.filter(r => r.status === 'pending' || r.status === 'accepted');
+            } else {
+                // Categorized format: { active, expired, completed, cancelled }
+                allActive = requestsData.active || [];
+            }
 
             // Fetch history for completed requests
             const historyData = await requestService.getHistory();
-            const completedRequests = historyData.filter(r => r.status === 'completed').length;
+            const completedRequests = Array.isArray(historyData) ? historyData.length : (historyData && historyData.length) || 0;
 
-            const totalRequests = activeRequests.length + completedRequests;
+            const totalRequests = allActive.length + completedRequests;
+            const upcomingExams = allActive.filter(r => r.status === 'accepted').length;
 
             setStats({
                 totalRequests,
-                activeRequests: activeRequests.length,
+                activeRequests: allActive.length,
                 completedRequests,
                 upcomingExams
             });

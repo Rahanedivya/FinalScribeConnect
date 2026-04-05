@@ -15,8 +15,8 @@ const ActiveRequest = () => {
         try {
             setLoading(true);
             const data = await requestService.getRequests();
-            // Get the most recent pending or matched request
-            const active = data.find(r => r.status === 'pending' || r.status === 'matched');
+            // Get the most recent active request (not expired, completed, or cancelled)
+            const active = data.active?.find(r => r.status === 'pending' || r.status === 'accepted');
             setActiveRequest(active);
         } catch (err) {
             console.error("Error fetching active request:", err);
@@ -72,11 +72,16 @@ const ActiveRequest = () => {
                     <h3 className="font-semibold">Active Request</h3>
                 </div>
 
-                <span className={`px-3 py-1 rounded-full text-xs ${activeRequest.status === 'matched'
+                <span className={`px-3 py-1 rounded-full text-xs ${
+                    activeRequest.status === 'accepted'
                         ? 'bg-green-100 text-green-700'
+                        : activeRequest.status === 'expired'
+                        ? 'bg-red-100 text-red-700'
                         : 'bg-yellow-100 text-yellow-700 animate-pulse-soft'
                     }`}>
-                    {activeRequest.status === 'matched' ? 'Scribe Assigned' : 'Matching in progress'}
+                    {activeRequest.status === 'accepted' ? 'Scribe Assigned' :
+                     activeRequest.status === 'expired' ? 'Expired' :
+                     'Matching in progress'}
                 </span>
             </div>
 
@@ -84,7 +89,7 @@ const ActiveRequest = () => {
             <p className="text-gray-500 text-sm mb-4">{formattedDate}, {formattedTime}</p>
 
             {/* Progress */}
-            {activeRequest.status === 'pending' && (
+            {activeRequest.status === 'pending' && activeRequest.daysRemaining >= 0 && (
                 <div className="mb-4">
                     <p className="text-sm mb-1">Matching Probability</p>
                     <div className="h-3 bg-red-100 rounded-full overflow-hidden animate-progress">
@@ -96,7 +101,15 @@ const ActiveRequest = () => {
                 </div>
             )}
 
-            {activeRequest.status === 'matched' && activeRequest.volunteerId && (
+            {activeRequest.status === 'expired' && (
+                <div className="mb-4 p-3 bg-red-50 rounded-lg border border-red-200">
+                    <p className="text-sm text-red-700">
+                        This request has expired as the exam date has passed.
+                    </p>
+                </div>
+            )}
+
+            {activeRequest.status === 'accepted' && activeRequest.volunteerId && (
                 <div className="mb-4 p-3 bg-green-50 rounded-lg border border-green-200">
                     <p className="text-sm font-semibold text-green-800">
                         ✓ Scribe Assigned: {activeRequest.volunteerId.fullName || 'Volunteer'}
@@ -106,9 +119,9 @@ const ActiveRequest = () => {
 
             <div className="grid grid-cols-2 gap-4 text-sm mb-4">
                 <div><span className="text-gray-500">Subject:</span> {activeRequest.subject}</div>
-                <div><span className="text-gray-500">Duration:</span> {activeRequest.duration} Hours</div>
-                <div><span className="text-gray-500">Language:</span> {activeRequest.language}</div>
-                <div><span className="text-gray-500">Location:</span> {activeRequest.location}</div>
+                <div><span className="text-gray-500">Duration:</span> {activeRequest.duration}</div>
+                <div><span className="text-gray-500">Language:</span> {activeRequest.language || activeRequest.studentId?.preferredLanguage || 'Not set'}</div>
+                <div><span className="text-gray-500">Location:</span> {activeRequest.location || (activeRequest.studentId ? `${activeRequest.studentId.city}, ${activeRequest.studentId.state}` : 'Not set')}</div>
             </div>
 
             <button

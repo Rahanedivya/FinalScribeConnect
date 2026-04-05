@@ -28,24 +28,30 @@ const VolunteerDashboard = () => {
 
             // Fetch volunteer profile
             const profileData = await volunteerService.getProfile();
+            if (!profileData || typeof profileData !== 'object') {
+                throw new Error('Invalid volunteer profile response');
+            }
             setProfile(profileData);
-            setLastMinuteAvailable(profileData.lastMinuteAvailable || false);
+            setLastMinuteAvailable(Boolean(profileData.lastMinuteAvailable));
 
             // Fetch incoming requests (pending)
-            const incomingData = await volunteerService.getIncomingRequests();
+            const incomingResponse = await volunteerService.getIncomingRequests();
+            const incomingData = Array.isArray(incomingResponse) ? incomingResponse : [];
             const pendingRequests = incomingData.length;
 
             // Fetch active assignments
-            const activeData = await volunteerService.getActiveAssignments();
+            const activeResponse = await volunteerService.getActiveAssignments();
+            const activeData = Array.isArray(activeResponse) ? activeResponse : [];
             const activeAssignments = activeData.length;
 
             // Fetch history for completed assignments
-            const historyData = await volunteerService.getHistory();
-            const completedAssignments = historyData.filter(r => r.status === 'completed').length;
+            const historyResponse = await volunteerService.getHistory();
+            const historyData = Array.isArray(historyResponse) ? historyResponse : [];
+            const completedAssignments = historyData.filter(r => r && r.status === 'completed').length;
 
             // Calculate stats
             const totalRequests = pendingRequests + activeAssignments + completedAssignments;
-            const averageRating = profileData.rating || 0;
+            const averageRating = Number(profileData.rating) || 0;
 
             setStats({
                 totalRequests,
@@ -137,7 +143,7 @@ const VolunteerDashboard = () => {
         }
     };
 
-    const firstName = profile?.fullName?.split(' ')[0] || 'Volunteer';
+    const firstName = profile?.fullName?.split(' ').filter(Boolean)[0] || 'Volunteer';
 
     return (
         <div className="min-h-screen bg-[#F7F9FC] flex">
