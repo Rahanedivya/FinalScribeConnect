@@ -8,6 +8,7 @@ const VolunteerSignup = () => {
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [success, setSuccess] = useState("");
 
     const [formData, setFormData] = useState({
         // Personal Information
@@ -132,8 +133,13 @@ const VolunteerSignup = () => {
             // Call registration API
             await authService.registerVolunteer(registrationData);
 
-            // Navigate to volunteer dashboard after successful registration
-            navigate("/volunteer/dashboard");
+            setLoading(false);
+            setSuccess("Registration successful! Redirecting to your dashboard...");
+
+            // Navigate to volunteer dashboard after showing confirmation
+            setTimeout(() => {
+                navigate("/volunteer/dashboard");
+            }, 1500);
         } catch (err) {
             console.error("Registration error:", err);
             setError(err.message || "Registration failed. Please try again.");
@@ -198,6 +204,13 @@ const VolunteerSignup = () => {
                 {/* Form Card */}
                 <div className="bg-white rounded-2xl shadow-lg p-6 md:p-8">
                     <form onSubmit={handleSubmit}>
+                        {/* Success Message */}
+                        {success && (
+                            <div className="mb-6 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm font-medium">
+                                {success}
+                            </div>
+                        )}
+
                         {/* Error Message */}
                         {error && (
                             <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
@@ -491,10 +504,10 @@ const VolunteerSignup = () => {
                             ) : (
                                 <button
                                     type="submit"
-                                    disabled={loading}
+                                    disabled={loading || Boolean(success)}
                                     className="bg-[#F63049] text-white px-6 py-2.5 rounded-lg font-medium hover:bg-[#e12a40] transition disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    {loading ? "Registering..." : "Complete Registration"}
+                                    {loading ? "Registering..." : success ? "Registered!" : "Complete Registration"}
                                 </button>
                             )}
                         </div>

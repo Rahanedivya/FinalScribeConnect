@@ -8,6 +8,7 @@ const StudentSignup = () => {
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
     const [formData, setFormData] = useState({
         // Personal Information
         fullName: "",
@@ -68,15 +69,18 @@ const StudentSignup = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setLoading(true);
         setError("");
 
-        // Validate passwords match
-        if (formData.password !== formData.confirmPassword) {
-            setError("Passwords do not match");
-            setLoading(false);
-            return;
+        for (let s = 1; s <= 4; s += 1) {
+            const validationError = validateStep(s);
+            if (validationError) {
+                setStep(s);
+                setError(validationError);
+                return;
+            }
         }
+
+        setLoading(true);
 
         try {
             // Prepare data for API
@@ -104,8 +108,13 @@ const StudentSignup = () => {
             // Call backend API
             await authService.registerStudent(registrationData);
 
-            // Navigate to student dashboard after successful registration
-            navigate("/student/dashboard");
+            setLoading(false);
+            setSuccess("Registration successful! Redirecting to your dashboard...");
+
+            // Navigate to student dashboard after showing confirmation
+            setTimeout(() => {
+                navigate("/student/dashboard");
+            }, 1500);
         } catch (err) {
             console.error("Registration error:", err);
             setError(err.message || "Registration failed. Please try again.");
@@ -113,11 +122,62 @@ const StudentSignup = () => {
         }
     };
 
+    const validateStep = (targetStep) => {
+        const requiredByStep = {
+            1: [
+                ["fullName", "Full Name"],
+                ["email", "Email Address"],
+                ["password", "Password"],
+                ["confirmPassword", "Confirm Password"],
+                ["phone", "Phone Number"],
+                ["dateOfBirth", "Date of Birth"],
+                ["university", "University / College"],
+                ["course", "Course / Program"],
+                ["city", "City"],
+                ["state", "State"],
+            ],
+            2: [
+                ["currentYear", "Current Year / Semester"],
+                ["examFrequency", "Exam Type Frequency"],
+            ],
+            3: [
+                ["disabilityType", "Type of Disability"],
+            ],
+            4: [
+                ["preferredLanguage", "Preferred Language"],
+                ["preferredTime", "Preferred Time for Sessions"],
+            ],
+        };
+
+        const missing = (requiredByStep[targetStep] || []).find(
+            ([field]) => !String(formData[field] || "").trim()
+        );
+        if (missing) {
+            return `Please fill in ${missing[1]}.`;
+        }
+        if (targetStep === 1) {
+            if (formData.password.length < 6) {
+                return "Password must be at least 6 characters.";
+            }
+            if (formData.password !== formData.confirmPassword) {
+                return "Passwords do not match.";
+            }
+        }
+        return "";
+    };
+
     const nextStep = () => {
+        const validationError = validateStep(step);
+        if (validationError) {
+            setError(validationError);
+            return;
+        }
+        setError("");
         if (step < 4) setStep(step + 1);
     };
 
     const prevStep = () => {
+        setError("");
         if (step > 1) setStep(step - 1);
     };
 
@@ -169,6 +229,13 @@ const StudentSignup = () => {
 
                 {/* Form Card */}
                 <div className="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    {/* Success Message */}
+                    {success && (
+                        <div className="mb-6 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm font-medium">
+                            {success}
+                        </div>
+                    )}
+
                     {/* Error Message */}
                     {error && (
                         <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
@@ -362,7 +429,6 @@ const StudentSignup = () => {
                                         rows={4}
                                         placeholder="Describe your specific needs and accommodations required during exams..."
                                         className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#F63049] resize-none"
-                                        required
                                     />
                                 </div>
                             </div>
@@ -426,10 +492,10 @@ const StudentSignup = () => {
                             ) : (
                                 <button
                                     type="submit"
-                                    disabled={loading}
+                                    disabled={loading || Boolean(success)}
                                     className="bg-[#F63049] text-white px-6 py-2.5 rounded-lg font-medium hover:bg-[#e12a40] transition disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    {loading ? "Creating Account..." : "Complete Registration"}
+                                    {loading ? "Creating Account..." : success ? "Registered!" : "Complete Registration"}
                                 </button>
                             )}
                         </div>

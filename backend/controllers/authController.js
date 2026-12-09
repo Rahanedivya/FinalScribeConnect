@@ -3,78 +3,57 @@ const Student = require('../models/Student');
 const Volunteer = require('../models/Volunteer');
 const generateToken = require('../utils/generateToken');
 
-// @desc    Register student
-// @route   POST /api/v1/auth/register/student
-// @access  Public
-const registerStudent = async (req, res, next) => {
+/**
+ * Creates a User and its role-specific profile, rolling back the User record if
+ * profile creation fails validation so retries are never blocked by orphans.
+ */
+const registerWithProfile = async (req, res, next, { role, ProfileModel }) => {
+    let createdUser = null;
     try {
-        const { email, password, ...studentData } = req.body;
+        const { email, password, ...profileData } = req.body;
 
-        // Check if user exists
         const userExists = await User.findOne({ email });
         if (userExists) {
             return res.status(400).json({ message: 'User already exists' });
         }
 
-        // Create user
-        const user = await User.create({
+        createdUser = await User.create({
             email,
             password,
-            role: 'student'
+            role
         });
 
-        // Create student profile
-        const student = await Student.create({
-            userId: user._id,
-            ...studentData
+        const profile = await ProfileModel.create({
+            userId: createdUser._id,
+            ...profileData
         });
 
         res.status(201).json({
-            _id: user._id,
-            email: user.email,
-            role: user.role,
-            token: generateToken(user._id),
-            profile: student
+            _id: createdUser._id,
+            email: createdUser.email,
+            role: createdUser.role,
+            token: generateToken(createdUser._id),
+            profile
         });
     } catch (error) {
+        if (createdUser) {
+            await User.findByIdAndDelete(createdUser._id).catch(() => {});
+        }
         next(error);
     }
 };
+
+// @desc    Register student
+// @route   POST /api/v1/auth/register/student
+// @access  Public
+const registerStudent = (req, res, next) =>
+    registerWithProfile(req, res, next, { role: 'student', ProfileModel: Student });
 
 // @desc    Register volunteer
 // @route   POST /api/v1/auth/register/volunteer
 // @access  Public
-const registerVolunteer = async (req, res, next) => {
-    try {
-        const { email, password, ...volunteerData } = req.body;
-
-        const userExists = await User.findOne({ email });
-        if (userExists) {
-            return res.status(400).json({ message: 'User already exists' });
-        }
-
-        const user = await User.create({
-            email,
-            password,
-            role: 'volunteer'
-        });
-
-        const volunteer = await Volunteer.create({
-            userId: user._id,
-            ...volunteerData
-        });
-
-        res.status(201).json({
-            _id: user._id,
-            email: user.email,
-            role: user.role,
-            token: generateToken(user._id),
-            profile: volunteer
-        });
-    } catch (error) {
-        next(error);
-    }
-};
+const registerVolunteer = (req, res, next) =>
+    registerWithProfile(req, res, next, { role: 'volunteer', ProfileModel: Volunteer });
 
 // @desc    Login user
 // @route   POST /api/v1/auth/login

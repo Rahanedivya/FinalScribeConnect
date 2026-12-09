@@ -51,7 +51,7 @@ const studentSchema = new mongoose.Schema({
     },
     specificNeeds: {
         type: String,
-        required: true
+        default: ''
     },
     // Academic Requirements
     currentYear: {
@@ -87,8 +87,8 @@ const studentSchema = new mongoose.Schema({
     },
     notificationMethod: {
         type: String,
-        required: true,
-        enum: ['Email', 'SMS', 'WhatsApp', 'All']
+        enum: ['Email', 'SMS', 'WhatsApp', 'All'],
+        default: 'Email'
     },
     preferredTime: {
         type: String,
